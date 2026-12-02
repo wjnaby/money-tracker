@@ -136,14 +136,18 @@ li .n{flex:1;min-width:0;overflow-wrap:anywhere}
 li .n small{display:block;color:var(--mute);font-size:12.5px}
 li .a{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
 li .a.pos{color:var(--good)}
-li.paid .n,li.paid .a{opacity:.5;text-decoration:line-through}
+li.paid .n,li.paid .a{opacity:.55}
+li.paid .n{text-decoration:line-through}
 .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
 .badge.over{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
 .badge.soon{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
 .badge.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
 .empty{color:var(--mute);padding:14px 0;text-align:center;font-size:14px}
-input[type=checkbox]{width:20px;height:20px;padding:0;accent-color:var(--acc);flex:0 0 auto;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--acc);flex:0 0 auto;cursor:pointer}
+.check{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;font-size:13px;font-weight:600;color:var(--ink);user-select:none;cursor:pointer;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.check input{margin:0}
+.check.on{border-color:var(--acc);background:var(--b100);color:var(--acc)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
 .filters>*{flex:1 1 140px}
 .sumline{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;padding:6px 0 0;border-top:1px dashed var(--line);margin-top:4px}
@@ -303,11 +307,12 @@ footer{text-align:center;color:var(--mute);font-size:12px;margin-top:24px}
 
     <section class="card">
       <h3>Monthly commitments <span class="tag" id="comTag"></span></h3>
-      <p class="sub">Fixed bills and repayments. New ones start from the month you're viewing; use ✎ to set an end month.</p>
+      <p class="sub">Add a bill once. Tick <b>Every month</b> so it comes back automatically — you won’t need to type it again next month.</p>
       <form class="row" id="fCom">
         <input id="cName" placeholder="Rent, loan, insurance…" style="flex:2 1 140px" aria-label="Commitment name">
         <input id="cAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount" aria-label="Commitment amount">
-        <input id="cDay" type="number" inputmode="numeric" min="1" max="31" placeholder="Due day" aria-label="Due day" style="flex:0 1 90px">
+        <input id="cDue" type="date" aria-label="Due date" title="Pick the due date from the calendar" style="flex:1 1 150px">
+        <label class="check on" id="cMonthlyLab" title="Keep this bill on the list every month"><input type="checkbox" id="cMonthly" checked> Every month</label>
         <button class="p" type="submit">Add</button>
       </form>
       <ul id="comList"></ul>
@@ -545,7 +550,7 @@ function goMonth(m){month=m;syncDate();render()}
 function shift(d){const [y,m]=month.split("-").map(Number);goMonth(ym(new Date(y,m-1+d,1)))}
 function syncDate(){
   const today=month===nowYM()?ymd(new Date()):month+"-01";
-  ["eDate","eqDate"].forEach(id=>{
+  ["eDate","eqDate","cDue"].forEach(id=>{
     const el=$(id);if(!el)return;
     if(!el.value||el.value.slice(0,7)!==month)el.value=today;
   });
@@ -592,10 +597,11 @@ function openEdit(key,id){
       month=v.date.slice(0,7);syncDate();done("Expense updated");
     });
   }else if(key==="commitments"){
+    const dueVal=(()=>{if(!it.day)return"";const [y,m]=month.split("-").map(Number);const dim=new Date(y,m,0).getDate();return month+"-"+pad(Math.min(num(it.day),dim))})();
     ask("Edit commitment",[
       {k:"name",label:"Name",type:"text",val:it.name},
       {k:"amt",label:"Amount",type:"number",val:it.amt,attrs:AMT},
-      {k:"day",label:"Due day (1–31)",type:"number",val:it.day,attrs:'min="1" max="31" inputmode="numeric"'},
+      {k:"due",label:"Due date (calendar)",type:"date",val:dueVal},
       {k:"from",label:"Starts (month)",type:"month",val:it.from||""},
       {k:"to",label:"Ends (optional, last month it applies)",type:"month",val:it.to||""}
     ],v=>{
@@ -603,7 +609,8 @@ function openEdit(key,id){
       if(!n)return"Give it a name";
       if(!a)return"Enter an amount above 0";
       if(v.from&&v.to&&v.to<v.from)return"End month can't be before the start month";
-      let day=parseInt(v.day,10);if(!(day>=1&&day<=31))day="";
+      let day="";
+      if(isYMD(v.due))day=parseInt(v.due.slice(8,10),10);
       Object.assign(it,{name:n,amt:a,day,from:v.from||"",to:v.to||""});
       done("Commitment updated");
     });
@@ -681,13 +688,21 @@ $("fInc").onsubmit=e=>{
   S.incomes.push({id:uid(),m:month,name:$("iName").value.trim()||"Bonus",amt:a});
   $("iName").value=$("iAmt").value="";save();render();
 };
+$("cMonthly").onchange=()=>$("cMonthlyLab").classList.toggle("on",$("cMonthly").checked);
 $("fCom").onsubmit=e=>{
   e.preventDefault();const a=num($("cAmt").value),n=$("cName").value.trim();
   if(!n)return bad($("cName"),"Give the commitment a name");
   if(!a)return bad($("cAmt"),"Enter an amount above 0");
-  let day=parseInt($("cDay").value,10);if(!(day>=1&&day<=31))day="";
-  S.commitments.push({id:uid(),name:n,amt:a,day:day,from:month,to:""});
-  $("cName").value=$("cAmt").value=$("cDay").value="";save();render();
+  const due=$("cDue").value;
+  if(!isYMD(due))return bad($("cDue"),"Pick a due date from the calendar");
+  const day=parseInt(due.slice(8,10),10);
+  const monthly=$("cMonthly").checked;
+  S.commitments.push({id:uid(),name:n,amt:a,day:day,from:month,to:monthly?"":month});
+  $("cName").value=$("cAmt").value="";
+  $("cMonthly").checked=true;$("cMonthlyLab").classList.add("on");
+  syncDate();
+  save();render();
+  toast(monthly?"Saved — it’ll show again next month on day "+day:"Saved for this month only (due day "+day+")");
 };
 $("fExp").onsubmit=e=>{e.preventDefault();addExpense($("eDate"),$("eCat"),$("eNote"),$("eAmt"))};
 $("fExpQuick").onsubmit=e=>{e.preventDefault();addExpense($("eqDate"),$("eqCat"),$("eqNote"),$("eqAmt"))};
@@ -798,8 +813,8 @@ function render(){
       else if(diff<=3)badge=`<span class="badge soon">${diff===0?"due today":"due in "+diff+"d"}</span>`;
     }
     return `<li>
-      <input type="checkbox" data-act="pay" data-id="${esc(c.id)}" aria-label="Mark ${esc(c.name)} paid">
-      <span class="n">${esc(c.name)}${badge}${c.day?`<small>due day ${esc(c.day)}</small>`:""}</span>
+      <input type="checkbox" data-act="pay" data-id="${esc(c.id)}" aria-label="Mark ${esc(c.name)} paid this month" title="Paid this month">
+      <span class="n">${esc(c.name)}${badge}${c.day?`<small>due ${esc(c.day)} each month</small>`:""}</span>
       <span class="a">${money(c.amt)}</span></li>`;
   }).join("")||`<li class="empty" style="display:block">Nothing due — nice work</li>`;
 
@@ -813,19 +828,21 @@ function render(){
   /* Commitments */
   const coms=d.coms.slice().sort((a,b)=>(num(a.day)||99)-(num(b.day)||99));
   const paidCount=coms.filter(c=>paid.includes(c.id)).length;
-  $("comTag").textContent=coms.length?paidCount+"/"+coms.length+" paid":"";
+  const monthlyCount=coms.filter(c=>!isYM(c.to)).length;
+  $("comTag").textContent=coms.length?(monthlyCount?monthlyCount+" every month":"")+((monthlyCount&&coms.length)?" · ":"")+(paidCount+"/"+coms.length+" paid"):"";
   $("comList").innerHTML=coms.map(c=>{
     const isPaid=paid.includes(c.id);
-    let badge="";
-    if(isPaid)badge=`<span class="badge ok">paid</span>`;
+    const isMonthly=!isYM(c.to);
+    let badge=isMonthly?`<span class="badge ok">every month</span>`:`<span class="badge soon">this month only</span>`;
+    if(isPaid)badge+=` <span class="badge ok">paid</span>`;
     else if(c.day&&isNow){
       const diff=num(c.day)-todayD;
-      if(diff<0)badge=`<span class="badge over">overdue</span>`;
-      else if(diff<=3)badge=`<span class="badge soon">${diff===0?"due today":"due in "+diff+"d"}</span>`;
+      if(diff<0)badge+=` <span class="badge over">overdue</span>`;
+      else if(diff<=3)badge+=` <span class="badge soon">${diff===0?"due today":"due in "+diff+"d"}</span>`;
     }
-    const meta=[c.day?"due day "+esc(c.day):"",isYM(c.to)?"until "+esc(mlabel(c.to)):""].filter(Boolean).join(" · ");
+    const meta=[c.day?"due "+esc(c.day)+" each month":"",isYM(c.to)?"until "+esc(mlabel(c.to)):""].filter(Boolean).join(" · ");
     return `<li class="${isPaid?"paid":""}">
-      <input type="checkbox" data-act="pay" data-id="${esc(c.id)}" ${isPaid?"checked":""} aria-label="Mark ${esc(c.name)} paid">
+      <input type="checkbox" data-act="pay" data-id="${esc(c.id)}" ${isPaid?"checked":""} aria-label="Mark ${esc(c.name)} paid this month" title="Paid this month (optional)">
       <span class="n">${esc(c.name)}${badge}${meta?`<small>${meta}</small>`:""}</span>
       <span class="a">${money(c.amt)}</span>
       ${acts("commitments",c.id)}</li>`;
@@ -983,7 +1000,7 @@ $("resetB").onclick=()=>{
 $("cur").innerHTML=CURS.map(c=>`<option>${esc(c)}</option>`).join("");
 ["eCat","eqCat"].forEach(id=>$(id).innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join(""));
 $("fcat").innerHTML=`<option value="">All categories</option>`+CATS.map(c=>`<option>${esc(c)}</option>`).join("");
-$("eDate").value=$("eqDate").value=ymd(new Date());
+$("eDate").value=$("eqDate").value=$("cDue").value=ymd(new Date());
 themeIcon();
 goPage(page);
 render();
