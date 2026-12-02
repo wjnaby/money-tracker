@@ -151,17 +151,32 @@ input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--acc);fl
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
 .filters>*{flex:1 1 140px}
 .sumline{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;padding:6px 0 0;border-top:1px dashed var(--line);margin-top:4px}
+.leftbig{font:600 32px/1.15 Georgia,serif;margin:2px 0 10px;font-variant-numeric:tabular-nums}
+.leftbig.neg{color:var(--bad)}
+.break{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.break:first-child{border-top:none}
+.break span:last-child{font-weight:600}
+.break.total{font-weight:700;border-top:1px solid var(--line);margin-top:2px;padding-top:10px}
+.break.total span:last-child{font:600 16px Georgia,serif}
+.break .neg{color:var(--bad)}
+.break .pos{color:var(--good)}
 
 /* Charts */
 .donutwrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .donut{width:170px;height:170px;flex:0 0 auto;position:relative}
-.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
-.donut .ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut svg{width:100%;height:100%}
+.donut svg.ring{transform:rotate(-90deg)}
+.donut .labs{position:absolute;inset:0;pointer-events:none}
+.donut .labs text{font:700 12px "Segoe UI",system-ui,sans-serif;fill:var(--ink)}
+.donut.lg{width:220px;height:220px}
+.donut .ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:0 46px}
 .donut .ctr small{color:var(--mute);font-size:11.5px}
 .donut .ctr b{font:600 15px Georgia,serif}
-.legend{flex:1 1 160px;min-width:0}
+.donut.lg .ctr{padding:0 68px}
+.donut.lg .ctr b{font-size:17px}
+.legend{flex:1 1 220px;max-width:320px;min-width:0}
 .legend div{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0}
-.legend span.t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend span.t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .legend span.v{font-variant-numeric:tabular-nums;color:var(--mute)}
 .trend{display:flex;gap:6px;align-items:flex-end;height:170px;padding-top:10px}
 .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;min-width:0}
@@ -264,6 +279,12 @@ footer{text-align:center;color:var(--mute);font-size:12px;margin-top:24px}
   <div class="quick" id="quick"></div>
 
   <section class="card mb">
+    <h3>Your saving <span class="tag" id="saveTag"></span></h3>
+    <p class="sub">How much you set aside this month, beside bills, spending, and what’s still left.</p>
+    <div id="saveChart"></div>
+  </section>
+
+  <section class="card mb">
     <h3>Quick add expense</h3>
     <p class="sub">Log a purchase without leaving the Dashboard.</p>
     <form class="row" id="fExpQuick">
@@ -286,13 +307,13 @@ footer{text-align:center;color:var(--mute);font-size:12px;margin-top:24px}
 <section class="page" id="p-money" data-page="money">
   <div class="page-head">
     <h2>Money in &amp; out</h2>
-    <p>Salary, bonuses, fixed bills, and everyday spending.</p>
+    <p>Salary, KWSP, SOCSO, saving, fixed bills, and everyday spending.</p>
   </div>
 
   <div class="grid">
     <section class="card">
       <h3>Income <span class="tag" id="incTag"></span></h3>
-      <p class="sub">Your salary counts every month. Add bonuses or side income for this month below.</p>
+      <p class="sub">Your salary counts every month. KWSP and SOCSO are worked out from it. Add bonuses or side income for this month below.</p>
       <form class="row" id="fSal">
         <input id="salary" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Monthly salary" aria-label="Monthly salary">
         <button class="p" type="submit">Save salary</button>
@@ -318,6 +339,18 @@ footer{text-align:center;color:var(--mute);font-size:12px;margin-top:24px}
       <ul id="comList"></ul>
     </section>
   </div>
+
+  <section class="card mb">
+    <h3>Money left <span class="tag" id="leftTag"></span></h3>
+    <p class="sub" id="leftSub">Salary, minus KWSP and SOCSO, minus commitments and what you save.</p>
+    <form class="row" id="fSave">
+      <input id="saving" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount to save each month" aria-label="Monthly saving">
+      <button class="p" type="submit">Set saving</button>
+    </form>
+    <div class="leftbig" id="leftBig">—</div>
+    <div id="leftBreak"></div>
+    <p class="note" id="leftNote"></p>
+  </section>
 
   <section class="card mb">
     <h3>Expenses <span class="tag" id="expTag"></span></h3>
@@ -353,9 +386,9 @@ footer{text-align:center;color:var(--mute);font-size:12px;margin-top:24px}
     </section>
     <section class="card">
       <h3>6-month trend</h3>
-      <p class="sub">Income versus spending (expenses + commitments). Tap a month to jump to it.</p>
+      <p class="sub">Take-home versus spending (expenses + commitments). Tap a month to jump to it.</p>
       <div class="trend" id="trend"></div>
-      <div class="key"><span><b style="background:var(--b300)"></b>Income</span><span><b style="background:var(--acc)"></b>Spent</span></div>
+      <div class="key"><span><b style="background:var(--b300)"></b>Take-home</span><span><b style="background:var(--acc)"></b>Spent</span></div>
     </section>
   </div>
 </section>
@@ -455,7 +488,7 @@ const mlabel=m=>{const [y,mo]=m.split("-").map(Number);return new Date(y,mo-1,1)
 const isYM=s=>typeof s==="string"&&/^\d{4}-\d{2}$/.test(s);
 const isYMD=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s);
 
-const DEF=()=>({salary:0,cur:"RM",incomes:[],commitments:[],expenses:[],goals:[],paid:{},budgets:{},lastBackup:""});
+const DEF=()=>({salary:0,saving:0,cur:"RM",incomes:[],commitments:[],expenses:[],goals:[],paid:{},budgets:{},lastBackup:""});
 function norm(d){
   const o=Object.assign(DEF(),d&&typeof d==="object"?d:{});
   ["incomes","commitments","expenses","goals"].forEach(k=>{
@@ -468,6 +501,7 @@ function norm(d){
   if(o.budgets&&typeof o.budgets==="object"&&!Array.isArray(o.budgets))CATS.forEach(c=>{const a=num(o.budgets[c]);if(a)b[c]=a});
   o.budgets=b;
   o.salary=num(o.salary);
+  o.saving=num(o.saving);
   if(!CURS.includes(o.cur))o.cur="RM";
   if(!isYMD(o.lastBackup))o.lastBackup="";
   return o;
@@ -536,14 +570,45 @@ $("theme2").onclick=()=>setTheme(curTheme()==="dark"?"light":"dark");
 
 /* ---------- Data helpers ---------- */
 const activeCom=(c,m)=>(!isYM(c.from)||c.from<=m)&&(!isYM(c.to)||c.to>=m);
+/* Employee share only. KWSP Third Schedule (under 60, Malaysian / PR), Oct 2025.
+   SOCSO Act 4 First Category, wage ceiling RM6,000. */
+function kwspEmployee(wage){
+  const cents=Math.round(num(wage)*100);
+  if(cents<=1000)return 0;
+  let upper=cents;
+  if(cents<=500000)upper=Math.ceil(cents/2000)*2000;
+  else if(cents<=2000000)upper=Math.ceil(cents/10000)*10000;
+  return Math.ceil(upper*11/10000-1e-9);
+}
+function socsoEmployee(wage){
+  const cents=Math.round(num(wage)*100);
+  if(cents<=0)return 0;
+  if(cents<=3000)return 0.1;
+  if(cents<=5000)return 0.2;
+  if(cents<=7000)return 0.3;
+  if(cents<=10000)return 0.4;
+  if(cents<=14000)return 0.6;
+  if(cents<=20000)return 0.85;
+  const upperRm=Math.ceil(Math.min(cents,600000)/10000)*100;
+  return (upperRm*0.5-25)/100;
+}
 function monthData(m){
   const inc=S.incomes.filter(i=>i.m===m);
   const exp=S.expenses.filter(e=>e.date.slice(0,7)===m);
   const coms=S.commitments.filter(c=>activeCom(c,m));
-  const totalInc=S.salary+inc.reduce((s,i)=>s+num(i.amt),0);
+  const other=inc.reduce((s,i)=>s+num(i.amt),0);
+  const totalInc=S.salary+other;
+  const statutory=S.cur==="RM";
+  const kwsp=statutory?kwspEmployee(S.salary):0;
+  const socso=statutory?socsoEmployee(S.salary):0;
+  const deductions=kwsp+socso;
   const totalCom=coms.reduce((s,c)=>s+num(c.amt),0);
   const totalExp=exp.reduce((s,e)=>s+num(e.amt),0);
-  return{inc,exp,coms,totalInc,totalCom,totalExp,left:totalInc-totalCom-totalExp};
+  const netPay=totalInc-deductions;
+  const saving=num(S.saving);
+  const leftAfterCom=netPay-totalCom;
+  const kept=leftAfterCom-totalExp;
+  return{inc,exp,coms,other,totalInc,kwsp,socso,deductions,netPay,totalCom,totalExp,saving,leftAfterCom,leftAfterSave:leftAfterCom-saving,kept,left:kept-saving};
 }
 const catSpent=(m,cat)=>S.expenses.filter(e=>e.date.slice(0,7)===m&&e.cat===cat).reduce((s,e)=>s+num(e.amt),0);
 function goMonth(m){month=m;syncDate();render()}
@@ -682,6 +747,7 @@ $("month").onchange=e=>{if(isYM(e.target.value))goMonth(e.target.value)};
 $("cur").onchange=e=>{S.cur=e.target.value;save();render()};
 
 $("fSal").onsubmit=e=>{e.preventDefault();S.salary=num($("salary").value);save();render();toast("Salary saved")};
+$("fSave").onsubmit=e=>{e.preventDefault();S.saving=num($("saving").value);save();render();toast("Saving updated")};
 $("fInc").onsubmit=e=>{
   e.preventDefault();const a=num($("iAmt").value);
   if(!a)return bad($("iAmt"),"Enter an amount above 0");
@@ -762,33 +828,37 @@ function render(){
   $("month").value=month;$("cur").value=S.cur;
   $("today").hidden=month===nowYM();
   if(document.activeElement!==$("salary"))$("salary").value=S.salary||"";
+  if(document.activeElement!==$("saving"))$("saving").value=S.saving||"";
 
-  const out=d.totalCom+d.totalExp;
+  const out=d.totalCom+d.totalExp+d.saving;
+  const base=Math.max(d.netPay,0);
+  const rate=d.netPay>0?Math.round(d.kept/d.netPay*100):0;
   $("heroMonth").textContent=label+" · left to spend";
   $("heroLeft").textContent=money(d.left);
   $("heroLeft").className="big"+(d.left<0?" neg":"");
   const isNow=month===nowYM(),now=new Date();
   const dim=new Date(y,m,0).getDate();
   let msg="";
-  if(d.totalInc===0&&out===0)msg="Start by saving your salary or adding an expense.";
+  if(S.salary===0&&d.inc.length===0&&d.totalCom===0&&d.totalExp===0&&d.saving===0)msg="Start by entering your salary or adding an expense.";
   else if(d.left<0)msg="You're "+money(-d.left)+" over this month. Time to ease off.";
   else if(isNow){
     const days=dim-now.getDate()+1;
     msg="You can spend about "+money(d.left/days)+" a day for the remaining "+days+" day"+(days===1?"":"s")+".";
-  }else msg="You kept "+money(d.left)+" after all spending.";
+  }else msg="You kept "+money(d.left)+" after saving and spending.";
   $("heroMsg").textContent=msg;
-  const pct=d.totalInc>0?Math.min(100,out/d.totalInc*100):(out>0?100:0);
+  const pct=base>0?Math.min(100,out/base*100):(out>0?100:0);
   $("meter").className="meter"+(pct>=85?" hot":"");
   $("meter").firstElementChild.style.width=pct+"%";
-  $("meterL").textContent=Math.round(pct)+"% of income used";
-  const rate=d.totalInc>0?Math.round(d.left/d.totalInc*100):0;
-  $("meterR").textContent=d.totalInc>0?"Savings rate "+rate+"%":"";
+  $("meterL").textContent=Math.round(pct)+"% of take-home used";
+  $("meterR").textContent=d.netPay>0?"Savings rate "+rate+"%":"";
 
   const elapsed=isNow?now.getDate():(month<nowYM()?dim:0);
   const pm=monthData(ym(new Date(y,m-2,1))),pdim=new Date(y,m-1,0).getDate();
+  const dedNote=d.deductions?"KWSP "+money(d.kwsp)+" · SOCSO "+money(d.socso):(S.cur==="RM"?"Add salary to count KWSP & SOCSO":"KWSP & SOCSO apply in RM");
   $("hstats").innerHTML=
-    `<div class="hstat"><small>Income</small><b>${money(d.totalInc)}</b></div>
+    `<div class="hstat"><small>Take-home</small><b>${money(d.netPay)}</b><small>${dedNote}</small></div>
      <div class="hstat"><small>Commitments</small><b>${money(d.totalCom)}</b></div>
+     <div class="hstat"><small>Saving</small><b>${money(d.saving)}</b><small>set aside each month</small></div>
      <div class="hstat"><small>Spent</small><b>${money(d.totalExp)}</b></div>
      <div class="hstat"><small>Daily average</small><b>${elapsed?money(d.totalExp/elapsed):"—"}</b><small>${pm.totalExp?"Last month "+money(pm.totalExp/pdim):"No data last month"}</small></div>`;
 
@@ -799,7 +869,7 @@ function render(){
   $("quick").innerHTML=
     `<button class="qcard" data-act="gotoPage" data-page="money"><span class="k">Open Money</span><span class="v">${money(d.totalExp)}</span><span class="h">spent this month</span></button>
      <button class="qcard" data-act="gotoPage" data-page="money"><span class="k">Commitments</span><span class="v">${unpaid.length}</span><span class="h">still unpaid</span></button>
-     <button class="qcard" data-act="gotoPage" data-page="insights"><span class="k">Insights</span><span class="v">${d.totalInc>0?Math.round(d.left/d.totalInc*100)+"%":"—"}</span><span class="h">savings rate</span></button>
+     <button class="qcard" data-act="gotoPage" data-page="insights"><span class="k">Insights</span><span class="v">${d.netPay>0?rate+"%":"—"}</span><span class="h">savings rate</span></button>
      <button class="qcard" data-act="gotoPage" data-page="goals"><span class="k">Goals</span><span class="v">${goalsLeft}</span><span class="h">in progress</span></button>`;
 
   /* Due list on overview */
@@ -848,13 +918,95 @@ function render(){
       ${acts("commitments",c.id)}</li>`;
   }).join("")||`<li class="empty" style="display:block">No commitments this month</li>`;
 
+  renderSaveChart(d);
+  renderLeft(d);
   renderExpenses();
   renderInsights(d);
-  renderGoals(Math.max(d.left,0));
+  renderGoals(Math.max(d.kept,0));
   renderNudge();
   fillNotes();
   $("lastB").textContent=S.lastBackup?"Last backup downloaded: "+S.lastBackup:"No backup downloaded yet.";
   $("backup").value=JSON.stringify(S);
+}
+
+function sharePcts(amts){
+  const total=amts.reduce((s,n)=>s+n,0);
+  if(total<=0)return amts.map(()=>0);
+  const raw=amts.map(a=>a/total*100);
+  const base=raw.map(p=>Math.floor(p));
+  let left=100-base.reduce((s,n)=>s+n,0);
+  raw.map((p,i)=>[p-base[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(left>0){base[i]++;left--}});
+  return base;
+}
+function renderSaveChart(d){
+  const parts=[
+    {name:"Saving",amt:Math.max(d.saving,0),color:"#2f8a5f"},
+    {name:"Commitments",amt:Math.max(d.totalCom,0),color:"#9c2a47"},
+    {name:"Spent",amt:Math.max(d.totalExp,0),color:"#4f6d7a"},
+    {name:"Left",amt:Math.max(d.left,0),color:"#c9a45c"}
+  ].filter(p=>p.amt>0);
+  $("saveTag").textContent=d.saving?money(d.saving)+" this month":"";
+  if(!parts.length){
+    $("saveChart").innerHTML=`<div class="empty">Set a saving amount, or add salary and bills, to see the chart.</div>`;
+    return;
+  }
+  const pct=sharePcts(parts.map(p=>p.amt));
+  let acc=0;
+  const segs=parts.map((p,i)=>{
+    const len=Math.max(pct[i]-.45,0);
+    const s=`<circle cx="21" cy="21" r="12.2" fill="none" pathLength="100" stroke="${p.color}" stroke-width="5.5" stroke-dasharray="${len} ${100-len}" stroke-dashoffset="${-acc}"><title>${esc(p.name)} ${pct[i]}%</title></circle>`;
+    acc+=pct[i];
+    return s;
+  }).join("");
+  acc=0;
+  const labels=parts.map((p,i)=>{
+    const mid=(acc+pct[i]/2)/100*Math.PI*2;
+    acc+=pct[i];
+    if(pct[i]<9)return "";
+    const x=(85+Math.sin(mid)*78).toFixed(1),y=(85-Math.cos(mid)*78).toFixed(1);
+    return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle">${pct[i]}%</text>`;
+  }).join("");
+  const legend=parts.map((p,i)=>`<div><span class="dot" style="background:${p.color}"></span><span class="t">${esc(p.name)}</span><span class="v">${pct[i]}% · ${money(p.amt)}</span></div>`).join("");
+  $("saveChart").innerHTML=`<div class="donutwrap">
+    <div class="donut lg"><svg class="ring" viewBox="0 0 42 42" role="img" aria-label="Saving beside the rest of this month"><circle cx="21" cy="21" r="12.2" fill="none" pathLength="100" stroke="var(--b100)" stroke-width="5.5"/>${segs}</svg>
+      <svg class="labs" viewBox="0 0 170 170">${labels}</svg>
+      <div class="ctr"><b>${money(d.saving)}</b><small>Saving</small></div></div>
+    <div class="legend">${legend}</div>
+  </div>`;
+}
+
+function renderLeft(d){
+  const line=(label,amt,cls)=>`<div class="break ${cls||""}"><span>${label}</span><span class="${amt<0?"neg":amt>0&&cls==="total"?"pos":""}">${amt<0?"− "+money(-amt):money(amt)}</span></div>`;
+  const rm=S.cur==="RM";
+  $("leftSub").textContent=rm
+    ?"Salary, minus employee KWSP and SOCSO, minus commitments and the amount you save."
+    :"KWSP and SOCSO are counted when the currency is RM. What’s left is income minus commitments and saving.";
+  $("leftBig").textContent=(S.salary||d.other||d.totalCom||d.saving)?money(d.leftAfterSave):"—";
+  $("leftBig").className="leftbig"+(d.leftAfterSave<0?" neg":"");
+  $("leftTag").textContent=d.saving?"saving "+money(d.saving):"";
+  if(!S.salary&&!d.other&&!d.totalCom&&!d.saving){
+    $("leftBreak").innerHTML=`<div class="empty">Save your salary, add your commitments, then set how much you save. What’s left shows up here.</div>`;
+    $("leftNote").textContent="";
+    return;
+  }
+  const rows=[line("Salary",S.salary)];
+  if(rm){
+    rows.push(line("KWSP",-d.kwsp));
+    rows.push(line("SOCSO",-d.socso));
+  }
+  if(d.other)rows.push(line("Other income",d.other));
+  rows.push(line("Take-home",d.netPay,"mid"));
+  rows.push(line("Commitments",-d.totalCom));
+  rows.push(line("Saving",-d.saving));
+  rows.push(line("Money left",d.leftAfterSave,"total"));
+  if(d.totalExp>0){
+    rows.push(line("Everyday spending",-d.totalExp));
+    rows.push(line("Left after spending",d.left,"total"));
+  }
+  $("leftBreak").innerHTML=rows.join("");
+  $("leftNote").textContent=rm&&S.salary
+    ?"Employee share only, for someone under 60. SOCSO uses the official wage table and stops rising after RM6,000. Your employer’s share is not taken off here."
+    :"";
 }
 
 function renderExpenses(){
@@ -894,7 +1046,7 @@ function renderInsights(d){
       acc+=p;return s;
     }).join("");
     html=`<div class="donutwrap">
-      <div class="donut"><svg viewBox="0 0 42 42" role="img" aria-label="Spending by category"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--b100)" stroke-width="6"/>${segs}</svg>
+      <div class="donut"><svg class="ring" viewBox="0 0 42 42" role="img" aria-label="Spending by category"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--b100)" stroke-width="6"/>${segs}</svg>
         <div class="ctr"><small>Total spent</small><b>${money(d.totalExp)}</b></div></div>
       <div class="legend">${ents.map(([c,v])=>`<div><span class="dot" style="background:${catColor(c)}"></span><span class="t">${esc(c)}</span><span class="v">${Math.round(v/d.totalExp*100)}% · ${money(v)}</span></div>`).join("")}</div>
     </div>`;
@@ -909,11 +1061,11 @@ function renderInsights(d){
   const rows=[];
   for(let i=5;i>=0;i--){
     const dt=new Date(y,m-1-i,1),k=ym(dt),md=monthData(k);
-    rows.push({k,lab:dt.toLocaleDateString(undefined,{month:"short"}),inc:md.totalInc,out:md.totalCom+md.totalExp});
+    rows.push({k,lab:dt.toLocaleDateString(undefined,{month:"short"}),inc:Math.max(md.netPay,0),out:md.totalCom+md.totalExp,net:md.netPay});
   }
   const max=Math.max(1,...rows.map(r=>Math.max(r.inc,r.out)));
   $("trend").innerHTML=rows.map(r=>{
-    const t=`${mlabel(r.k)}: income ${money(r.inc)}, spent ${money(r.out)}`;
+    const t=`${mlabel(r.k)}: take-home ${money(r.net)}, spent ${money(r.out)}`;
     return `<button class="col ${r.k===month?"sel":""}" data-act="goto" data-m="${r.k}" title="${esc(t)}" aria-label="${esc(t)}">
       <div class="bars"><i class="in" style="height:${r.inc/max*100}%"></i><i class="out" style="height:${r.out/max*100}%"></i></div>
       <span class="lab">${esc(r.lab)}</span></button>`;
